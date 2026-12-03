@@ -177,8 +177,9 @@
         </p>
         <div class="status" data-state="unknown">
           <span class="dot"></span>
-          <span class="status-text">Waiting for data</span>
+          <span class="status-text">Not connected</span>
         </div>
+        <p class="notice quiet" hidden></p>
         <dl class="stats">
           <div>
             <dt>Pickups</dt>
@@ -200,7 +201,8 @@
             Vendor usage page <code>0xFF0C</code>, usage <code>0x01</code>,
             5-byte event reports. A report starting with <code>03</code> arrives
             every 2.5 seconds and ends in <code>01</code> while the laptop is
-            still and <code>02</code> while it moves. A report starting with
+            still and <code>02</code> while it moves. Other values, such as
+            <code>04</code>, also occur around motion. A report starting with
             <code>50</code> marks the change, about a second after it happens.
             Other report types also arrive and are not yet understood.
           </p>

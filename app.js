@@ -8,7 +8,12 @@
 const CARDS = {
   lid: { usagePage: 0x20, usage: 0x8a, onReport: onLidReport },
   light: { usagePage: 0xff00, usage: 0x04, onReport: onLightReport },
-  motion: { usagePage: 0xff0c, usage: 0x01, onReport: onMotionReport },
+  motion: {
+    usagePage: 0xff0c,
+    usage: 0x01,
+    onReport: onMotionReport,
+    onAttach: onMotionAttach,
+  },
 };
 
 const $ = (card, selector) => document.querySelector(`#${card} ${selector}`);
@@ -59,6 +64,7 @@ async function attach(name, device) {
   });
   button.textContent = 'Connected';
   button.disabled = true;
+  card.onAttach?.();
 }
 
 async function connect(name) {
@@ -269,16 +275,33 @@ function kelvinToRgb(kelvin) {
 
 // Motion state
 
-const motion = { state: null, movedAt: null, pickups: 0 };
+const motion = {
+  state: null,
+  movedAt: null,
+  pickups: 0,
+  connectedAt: null,
+  lastReportAt: null,
+};
+// The state report arrives every 2.5 seconds, so a longer gap means silence.
+const MOTION_QUIET_MS = 8000;
+
+function onMotionAttach() {
+  motion.connectedAt = performance.now();
+  $('motion', '.status-text').textContent = 'Connected, waiting';
+}
 
 function onMotionReport({ data }) {
   if (data.byteLength < 5) return;
+  motion.lastReportAt = performance.now();
+  $('motion', '.quiet').hidden = true;
   const type = data.getUint8(0);
   if (type === 0x03) {
-    // Periodic state: 1 while still, 2 while moving.
+    // Periodic state: 1 while still, 2 while moving. Other values exist
+    // (4 shows up around motion) and are shown as they are.
     const value = data.getUint8(4);
     if (value === 1) setMotion('still');
     else if (value === 2) setMotion('moving');
+    else setMotion('other', `State ${value}`);
   } else if (type === 0x50) {
     // A change of state: a non-zero payload when motion starts.
     const moving = [1, 2, 3, 4].some((i) => data.getUint8(i) !== 0);
@@ -286,15 +309,28 @@ function onMotionReport({ data }) {
   }
 }
 
-function setMotion(state) {
-  if (state === motion.state) return;
+// Says so when a connected sensor stops reporting, so silence is visible.
+function checkMotionQuiet() {
+  if (!motion.connectedAt) return;
+  const since = motion.lastReportAt ?? motion.connectedAt;
+  const quiet = performance.now() - since;
+  const notice = $('motion', '.quiet');
+  notice.hidden = quiet < MOTION_QUIET_MS;
+  if (!notice.hidden) {
+    notice.textContent = `No reports from cma for ${Math.round(quiet / 1000)} s. The sensor normally reports every 2.5 seconds.`;
+  }
+}
+
+function setMotion(state, label) {
+  if (state === motion.state && !label) return;
   const previous = motion.state;
   motion.state = state;
   const now = new Date();
   const status = $('motion', '.status');
   status.dataset.state = state;
   $('motion', '.status-text').textContent =
-    state === 'moving' ? 'Moving' : 'Still';
+    label ?? (state === 'moving' ? 'Moving' : 'Still');
+  if (state === 'other') return;
 
   if (state === 'moving') {
     motion.movedAt = now;
@@ -338,6 +374,7 @@ if (checkSupport()) {
     for (const [name, attachedDevice] of attached) {
       if (attachedDevice === device) {
         attached.delete(name);
+        if (name === 'motion') motion.connectedAt = null;
         const button = $(name, '.connect');
         button.textContent = 'Connect';
         button.disabled = false;
@@ -345,5 +382,6 @@ if (checkSupport()) {
     }
   });
   reconnectGranted();
+  setInterval(checkMotionQuiet, 1000);
 }
 drawLid(0);

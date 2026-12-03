@@ -30,9 +30,10 @@ device chooser:
   32-bit float, and byte 69 holds a float that tracks color temperature in
   kelvin. Everything reads 0 while the lid is closed.
 - **Motion state:** 5-byte event reports. Type `0x03` arrives every 2.5 seconds
-  with byte 4 set to 1 while still and 2 while moving. Type `0x50` marks a
-  change, with a non-zero payload when motion starts. Other types (`0x02`,
-  `0x1D`, `0x36`) are not yet understood.
+  with byte 4 set to 1 while still and 2 while moving; other values, such as 4,
+  also occur around motion. Type `0x50` marks a change, with a non-zero payload
+  when motion starts. Other types (`0x02`, `0x1D`, `0x36`) are not yet
+  understood.
 
 ## Limitations
 
