@@ -1,0 +1,199 @@
+<!doctype html>
+<!--
+  SPDX-License-Identifier: Apache-2.0
+  Copyright 2026 Thomas Steiner
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>macOS WebHID playground</title>
+    <meta
+      name="description"
+      content="Read a MacBook's lid angle, ambient light, and motion state from a web page with WebHID."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💻</text></svg>"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>macOS WebHID playground</h1>
+      <p class="lede">
+        Apple silicon MacBooks route several built-in sensors through an
+        always-on sensor coprocessor that shows up as a set of HID devices.
+        Three of them stream data without any native help, so a web page can
+        read them with
+        <a href="https://developer.mozilla.org/docs/Web/API/WebHID_API"
+          >WebHID</a
+        >.
+      </p>
+      <p id="support" class="notice" hidden></p>
+    </header>
+
+    <main>
+      <section class="card" id="lid" aria-labelledby="lid-title">
+        <div class="card-head">
+          <h2 id="lid-title">Lid angle</h2>
+          <button class="connect" type="button">Connect</button>
+        </div>
+        <p class="hint">
+          Pick <strong>las</strong> in the device chooser, then move the lid.
+        </p>
+        <svg
+          class="laptop"
+          viewBox="0 0 320 200"
+          role="img"
+          aria-label="Side view of the laptop"
+        >
+          <path class="arc" d="" />
+          <line class="base" x1="40" y1="170" x2="280" y2="170" />
+          <line class="lid" x1="40" y1="166" x2="280" y2="166" />
+          <circle class="hinge" cx="40" cy="168" r="5" />
+        </svg>
+        <p class="readout"><output class="value">–</output><span>°</span></p>
+        <dl class="stats">
+          <div>
+            <dt>Session min</dt>
+            <dd class="min">–</dd>
+          </div>
+          <div>
+            <dt>Session max</dt>
+            <dd class="max">–</dd>
+          </div>
+          <div>
+            <dt>State</dt>
+            <dd class="state">–</dd>
+          </div>
+        </dl>
+        <label class="toggle">
+          <input type="checkbox" class="theremin" />
+          Lid theremin: play a tone whose pitch follows the angle
+        </label>
+        <details>
+          <summary>Report layout</summary>
+          <p>
+            A standard HID sensor (usage page <code>0x20</code>, usage
+            <code>0x8A</code>, hinge angle). Input report 1 holds a 9-bit angle
+            in whole degrees, 0 to 360, at about 10 reports per second. It reads
+            0 when the lid is closed.
+          </p>
+          <pre class="raw">–</pre>
+        </details>
+      </section>
+
+      <section class="card" id="light" aria-labelledby="light-title">
+        <div class="card-head">
+          <h2 id="light-title">Ambient light</h2>
+          <button class="connect" type="button">Connect</button>
+        </div>
+        <p class="hint">
+          Pick <strong>als</strong> in the device chooser, then cover the area
+          next to the camera or shine a light at it.
+        </p>
+        <p class="notice lid-closed" hidden>
+          The sensor sits next to the camera, so it reports nothing while the
+          lid is closed.
+        </p>
+        <p class="readout"><output class="value">–</output><span>lux</span></p>
+        <div class="meter" aria-hidden="true">
+          <div class="meter-fill"></div>
+          <ol class="meter-scale">
+            <li style="--at: 0.33">Dark room</li>
+            <li style="--at: 0.6">Office</li>
+            <li style="--at: 0.83">Daylight</li>
+          </ol>
+        </div>
+        <canvas
+          class="spark"
+          aria-label="Light level over the last minute"
+        ></canvas>
+        <div class="light-detail">
+          <div class="cct">
+            <div class="swatch"></div>
+            <div>
+              <div class="cct-value">–</div>
+              <div class="sub">Color temperature (likely)</div>
+            </div>
+          </div>
+          <div class="channels" aria-label="Raw light channels">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" class="adapt" />
+          Switch this page between light and dark to match the room
+        </label>
+        <details>
+          <summary>Report layout</summary>
+          <p>
+            Vendor usage page <code>0xFF00</code>, usage <code>0x04</code>, a
+            122-byte report at about 10 per second. Bytes 20 to 39 are five raw
+            light channels (32-bit integers), byte 40 is lux (32-bit float), and
+            byte 69 is a float that tracks color temperature in kelvin.
+          </p>
+          <pre class="raw">–</pre>
+        </details>
+      </section>
+
+      <section class="card" id="motion" aria-labelledby="motion-title">
+        <div class="card-head">
+          <h2 id="motion-title">Motion state</h2>
+          <button class="connect" type="button">Connect</button>
+        </div>
+        <p class="hint">
+          Pick <strong>cma</strong> in the device chooser, then lift or nudge
+          the laptop.
+        </p>
+        <div class="status" data-state="unknown">
+          <span class="dot"></span>
+          <span class="status-text">Waiting for data</span>
+        </div>
+        <dl class="stats">
+          <div>
+            <dt>Pickups</dt>
+            <dd class="pickups">0</dd>
+          </div>
+          <div>
+            <dt>Still since</dt>
+            <dd class="since">–</dd>
+          </div>
+          <div>
+            <dt>Last moved for</dt>
+            <dd class="duration">–</dd>
+          </div>
+        </dl>
+        <ol class="log" aria-label="Motion events"></ol>
+        <details>
+          <summary>Report layout</summary>
+          <p>
+            Vendor usage page <code>0xFF0C</code>, usage <code>0x01</code>,
+            5-byte event reports. A report starting with <code>03</code> arrives
+            every 2.5 seconds and ends in <code>01</code> while the laptop is
+            still and <code>02</code> while it moves. A report starting with
+            <code>50</code> marks the change, about a second after it happens.
+            Other report types also arrive and are not yet understood.
+          </p>
+          <pre class="raw">–</pre>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        These report formats are undocumented and were worked out by experiment
+        on a Mac16,12 (M4) with macOS 27. They may differ on other models or
+        change with an update. The accelerometer and gyroscope on the same chip
+        stay idle until a native process wakes them, so they are left out.
+        WebHID needs a Chromium-based browser.
+        <a href="https://github.com/tomayac/macos-webhid-playground"
+          >Source on GitHub</a
+        >.
+      </p>
+    </footer>
+  </body>
+</html>
