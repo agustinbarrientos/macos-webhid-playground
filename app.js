@@ -92,7 +92,8 @@ function checkSupport() {
     }
     return false;
   }
-  const platform = navigator.userAgentData?.platform ?? navigator.platform;
+  // `userAgentData.platform` can be an empty string, so fall back on falsy.
+  const platform = navigator.userAgentData?.platform || navigator.platform;
   if (!/mac/i.test(platform)) {
     support.textContent =
       'These sensors exist only on MacBooks with Apple silicon, so the device chooser will likely be empty here.';
@@ -104,8 +105,9 @@ function checkSupport() {
 // Lid angle
 
 const lid = { min: Infinity, max: -Infinity, audio: null };
-const HINGE = { x: 40, y: 168 };
-const LID_LENGTH = 240;
+// The hinge sits mid-drawing so the lid fits at every angle up to 180°.
+const HINGE = { x: 160, y: 168 };
+const LID_LENGTH = 140;
 
 function onLidReport({ reportId, data }) {
   if (reportId !== 1 || data.byteLength < 2) return;
@@ -135,7 +137,7 @@ function drawLid(angle) {
   const line = $('lid', '.lid');
   line.setAttribute('x2', x.toFixed(1));
   line.setAttribute('y2', y.toFixed(1));
-  const r = 70;
+  const r = 50;
   const ax = HINGE.x + r * Math.cos(radians);
   const ay = HINGE.y - r * Math.sin(radians);
   $('lid', '.arc').setAttribute(
