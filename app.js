@@ -290,21 +290,27 @@ function onMotionAttach() {
   $('motion', '.status-text').textContent = 'Connected, waiting';
 }
 
-function onMotionReport({ data }) {
-  if (data.byteLength < 5) return;
+function onMotionReport({ reportId, data }) {
+  // WebHID passes the report ID apart from `data`. Put it back in front so
+  // the offsets match the raw view, where the type is the first byte.
+  const bytes = [
+    ...(reportId ? [reportId] : []),
+    ...new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+  ];
+  if (bytes.length < 5) return;
   motion.lastReportAt = performance.now();
   $('motion', '.quiet').hidden = true;
-  const type = data.getUint8(0);
+  const type = bytes[0];
   if (type === 0x03) {
     // Periodic state: 1 while still, 2 while moving. Other values exist
     // (4 shows up around motion) and are shown as they are.
-    const value = data.getUint8(4);
+    const value = bytes[4];
     if (value === 1) setMotion('still');
     else if (value === 2) setMotion('moving');
     else setMotion('other', `State ${value}`);
   } else if (type === 0x50) {
     // A change of state: a non-zero payload when motion starts.
-    const moving = [1, 2, 3, 4].some((i) => data.getUint8(i) !== 0);
+    const moving = [1, 2, 3, 4].some((i) => bytes[i] !== 0);
     setMotion(moving ? 'moving' : 'still');
   }
 }
