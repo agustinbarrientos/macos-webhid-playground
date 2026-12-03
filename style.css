@@ -107,6 +107,18 @@ h2 {
   color: var(--muted);
   margin: 0;
   font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* The device name to pick in the chooser, styled as a chip. */
+.hint strong {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.95em;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 6px;
+  padding: 0.05em 0.4em;
 }
 
 .notice {
